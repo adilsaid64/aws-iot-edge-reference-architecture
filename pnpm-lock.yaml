@@ -208,8 +208,12 @@ importers:
   .:
     dependencies:
       sst:
-        specifier: ^4.17.2
+        specifier: 4.17.2
         version: 4.17.2
+    devDependencies:
+      '@types/aws-lambda':
+        specifier: 8.10.166
+        version: 8.10.166
 
 packages:
 
@@ -304,6 +308,9 @@ packages:
   '@smithy/types@4.21.0':
     resolution: {integrity: sha512-4zXqqxCPZFUQ5ByaqaCrMCiaKo2aJ7df05sVEy+hdWMtDzNXIkPoy8S0ZpgYZSrBAii/3YtLAAkfq92lNeEd0g==}
     engines: {node: '>=18.0.0'}
+
+  '@types/aws-lambda@8.10.166':
+    resolution: {integrity: sha512-D0K6JnYd9O8ufmvN+bVyiPuTXjwA1ip57btiuKtLgccYKbmyV1vWJdS/h2vd2IEYddCaTXpb3sxOTya1PLYjgA==}
 
   aws4fetch@1.0.18:
     resolution: {integrity: sha512-3Cf+YaUl07p24MoQ46rFwulAmiyCwH2+1zw1ZyPAX5OtJ34Hh185DwB8y/qRLb6cYYYtSFJ9pthyLc0MD4e8sQ==}
@@ -566,6 +573,8 @@ snapshots:
   '@smithy/types@4.21.0':
     dependencies:
       tslib: 2.9.1
+
+  '@types/aws-lambda@8.10.166': {}
 
   aws4fetch@1.0.18: {}
 
