@@ -6,4 +6,6 @@ export const helloWorld = new PythonComponent("HelloWorld", {
   description: "Logs a message every 10 seconds.",
   bucket: artifacts.name,
   source: "apps/hello-world",
+  python: "3.9",
+  platforms: ["manylinux2014_x86_64", "manylinux2014_aarch64"],
 });

@@ -54,8 +54,10 @@ holds the exact packages, so every device installs the same thing, offline.
 environment is still there, unchanged. Old ones aren't deleted yet, so they slowly
 use disk space.
 
-**The catch.** Packages are built for x86_64 Linux and Python 3.9, to match the
-device image. ARM devices need another platform in `scripts/bundle-python.py`.
+**Why one zip for every platform.** Each app lists its platforms in
+`components.ts`. The zip holds the packages for all of them, and `pip` on the
+device picks the ones that fit. That keeps one version for the whole fleet, but
+apps with very large packages would be better with a zip per platform.
 
 ## Global and per-stage resources
 

@@ -5,21 +5,30 @@ import { shouldRetainVersions } from "../stage";
 
 const NAME_PREFIX = "io.github.adilsaid64";
 
-interface GreengrassComponentArgs {
+export interface GreengrassComponentArgs {
   /** Can't be overwritten: bump it whenever anything here or in the file changes. */
   version: string;
   description: string;
-  /** Bucket the device downloads the file from. */
-  bucket: $util.Input<string>;
-  /** Path from the repo root. Zips are unpacked on the device. */
-  file: string;
-  /** Runs before each start, so it must be safe to repeat. */
-  install?: string;
-  /** Command that keeps running on the device. */
-  run: string;
+  /** File the device downloads, as a path from the repo root. Zips are unpacked. */
+  artifact?: { bucket: $util.Input<string>; file: string };
+
+  // The rest goes into the recipe as is, in Greengrass's own format.
+  /** Scripts such as install, run and shutdown. */
+  lifecycle: Record<string, unknown>;
+  /** Defaults to any Linux device. */
+  platform?: Record<string, string>;
+  /** Default settings, including accessControl for permissions such as MQTT. */
+  configuration?: Record<string, unknown>;
+  dependencies?: Record<
+    string,
+    { VersionRequirement: string; DependencyType?: "HARD" | "SOFT" }
+  >;
 }
 
-/** Software that runs on a device. Applies the rules every one must follow. */
+/**
+ * Software that runs on a device. The name, versioning, upload and retention
+ * rules are fixed. Everything else is up to the app.
+ */
 export class GreengrassComponent extends $util.ComponentResource {
   readonly componentName: string;
   readonly version: $util.Output<string>;
@@ -29,28 +38,36 @@ export class GreengrassComponent extends $util.ComponentResource {
     args: GreengrassComponentArgs,
     opts?: $util.ComponentResourceOptions,
   ) {
-    super("edge:greengrass:Component", name, {}, opts);
+    super("aws-iot-edge:index:GreengrassComponent", name, {}, opts);
 
     const childOpts = { parent: this, retainOnDelete: shouldRetainVersions() };
 
     // Components are shared across the account, so the name includes the stage.
     this.componentName = `${NAME_PREFIX}.${$app.stage}.${name}`;
 
-    // The hash means a changed file never overwrites one a device may still need.
-    const hash = createHash("sha256")
-      .update(readFileSync(args.file))
-      .digest("hex")
-      .slice(0, 12);
+    const artifacts = [];
+    if (args.artifact) {
+      const { bucket, file } = args.artifact;
+      // The hash means a changed file never overwrites one a device may still need.
+      const hash = createHash("sha256")
+        .update(readFileSync(file))
+        .digest("hex")
+        .slice(0, 12);
 
-    const artifact = new aws.s3.BucketObjectv2(
-      `${name}Artifact`,
-      {
-        bucket: args.bucket,
-        key: `${this.componentName}/${args.version}/${hash}/${basename(args.file)}`,
-        source: new $util.asset.FileAsset(args.file),
-      },
-      childOpts,
-    );
+      const object = new aws.s3.BucketObjectv2(
+        `${name}Artifact`,
+        {
+          bucket,
+          key: `${this.componentName}/${args.version}/${hash}/${basename(file)}`,
+          source: new $util.asset.FileAsset(file),
+        },
+        childOpts,
+      );
+      artifacts.push({
+        URI: $interpolate`s3://${object.bucket}/${object.key}`,
+        Unarchive: file.endsWith(".zip") ? "ZIP" : "NONE",
+      });
+    }
 
     const recipe = {
       RecipeFormatVersion: "2020-01-25",
@@ -58,16 +75,15 @@ export class GreengrassComponent extends $util.ComponentResource {
       ComponentVersion: args.version,
       ComponentDescription: args.description,
       ComponentPublisher: $app.name,
+      ComponentConfiguration: args.configuration && {
+        DefaultConfiguration: args.configuration,
+      },
+      ComponentDependencies: args.dependencies,
       Manifests: [
         {
-          Platform: { os: "linux" },
-          Artifacts: [
-            {
-              URI: $interpolate`s3://${artifact.bucket}/${artifact.key}`,
-              Unarchive: args.file.endsWith(".zip") ? "ZIP" : "NONE",
-            },
-          ],
-          Lifecycle: { install: args.install, run: args.run },
+          Platform: args.platform ?? { os: "linux" },
+          Artifacts: artifacts,
+          Lifecycle: args.lifecycle,
         },
       ],
     };
