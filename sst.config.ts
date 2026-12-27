@@ -1,15 +1,46 @@
 /// <reference path="./.sst/platform/config.d.ts" />
+
+/** Shared: owned by dev and prod, borrowed by previews. */
+async function importGlobalInfra() {
+  await import("./infrastructure/global");
+
+  return {};
+}
+
+/** Per stage: every stage gets its own copy. */
+async function importServiceInfra() {
+  const serviceOutputs = await import("./infrastructure/services");
+
+  return { thingGroup: serviceOutputs.thingGroup.name };
+}
+
+
 export default $config({
-  app(input) {
+  async app(input) {
+    const { isSharedInfra } = await import("./infrastructure/stage");
+
+    const region = "eu-west-2";
+    const sharedInfra = isSharedInfra(input.stage);
+
     return {
       name: "aws-iot-edge-reference-architecture",
-      removal: input?.stage === "production" ? "retain" : "remove",
-      protect: ["production"].includes(input?.stage),
       home: "aws",
+      removal: sharedInfra ? "retain" : "remove",
+      protect: sharedInfra,
       providers: {
-        "aws-native": { package: "@pulumi/aws-native", version: "1.89.0" },
+        aws: { region },
+        "aws-native": {
+          package: "@pulumi/aws-native",
+          version: "1.89.0",
+          region,
+        },
       },
     };
   },
-  async run() {},
+  async run() {
+    const globalOutputs = await importGlobalInfra();
+    const serviceOutputs = await importServiceInfra();
+
+    return { ...globalOutputs, ...serviceOutputs };
+  },
 });
