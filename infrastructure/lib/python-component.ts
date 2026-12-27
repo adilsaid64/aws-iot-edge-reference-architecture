@@ -10,6 +10,10 @@ interface PythonComponentArgs
   bucket: $util.Input<string>;
   /** Folder with main.py, pyproject.toml and uv.lock. */
   source: string;
+  /** Python version on the devices, such as "3.9". */
+  python: string;
+  /** Device platforms, as pip names them. The zip has packages for all of them. */
+  platforms: string[];
   /** Adds to or replaces the default install and run scripts. */
   lifecycle?: Record<string, unknown>;
 }
@@ -18,14 +22,14 @@ interface PythonComponentArgs
 export class PythonComponent extends GreengrassComponent {
   constructor(
     name: string,
-    { bucket, source, lifecycle, ...args }: PythonComponentArgs,
+    { bucket, source, python, platforms, lifecycle, ...args }: PythonComponentArgs,
     opts?: $util.ComponentResourceOptions,
   ) {
     const folder = basename(source);
     const zip = `.build/${folder}.zip`;
     execFileSync("uv", [
       ...["run", "-q", "--no-project"],
-      ...["scripts/bundle-python.py", source, zip],
+      ...["scripts/bundle-python.py", source, zip, python, ...platforms],
     ]);
 
     const app = `{artifacts:decompressedPath}/${folder}`;
