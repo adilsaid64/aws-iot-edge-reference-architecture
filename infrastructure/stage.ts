@@ -1,7 +1,7 @@
 // Every stage-dependent decision lives here, so the rest of infrastructure/ never
 // compares stage names itself.
 
-const SHARED_INFRA_STAGES = ["dev", "prod"];
+const SHARED_STAGES = ["dev", "prod"];
 
 /**
  * True for dev and prod, which are long-lived and own the shared resources in
@@ -11,17 +11,14 @@ const SHARED_INFRA_STAGES = ["dev", "prod"];
  * Takes the stage as input because sst.config.ts calls it in app(), before
  * $app exists.
  */
-export function isSharedInfra(stage: string): boolean {
-  return SHARED_INFRA_STAGES.includes(stage);
+export function isSharedStage(stage: string): boolean {
+  return SHARED_STAGES.includes(stage);
 }
 
 /**
- * Whether old Greengrass component versions and deployments outlive their
- * Pulumi resource. dev and prod keep them for rollback. Previews delete them,
- * so nothing is left behind when the pull request closes.
- *
- * Reads $app.stage, so only call it from code loaded by run().
+ * dev and prod keep old versions as a record of what shipped, and so a version
+ * number is never reused. Previews delete theirs. Only call this from run().
  */
 export function shouldRetainVersions(): boolean {
-  return isSharedInfra($app.stage);
+  return isSharedStage($app.stage);
 }
