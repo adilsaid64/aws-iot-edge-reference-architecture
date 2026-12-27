@@ -1,1 +1,14 @@
-{}
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // SST's dependencies bring several versions of Node's types. Load SST's own first.
+    "typeRoots": [".sst/platform/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["sst.config.ts", "infrastructure"]
+}

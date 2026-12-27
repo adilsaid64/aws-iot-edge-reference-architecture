@@ -3,6 +3,11 @@ node_modules/
 # sst
 .sst
 
+# python components
+.build/
+.venv/
+__pycache__/
+
 # local config
 .env
 .env.*

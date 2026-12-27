@@ -17,16 +17,16 @@ async function importServiceInfra() {
 
 export default $config({
   async app(input) {
-    const { isSharedInfra } = await import("./infrastructure/stage");
+    const { isSharedStage } = await import("./infrastructure/stage");
 
     const region = "eu-west-2";
-    const sharedInfra = isSharedInfra(input.stage);
+    const sharedStage = isSharedStage(input.stage);
 
     return {
       name: "aws-iot-edge-reference-architecture",
       home: "aws",
-      removal: sharedInfra ? "retain" : "remove",
-      protect: sharedInfra,
+      removal: sharedStage ? "retain" : "remove",
+      protect: sharedStage,
       providers: {
         aws: { region },
         "aws-native": {
