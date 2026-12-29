@@ -7,9 +7,8 @@ type IotPermission = Omit<Permission, "resources"> & {
 };
 
 interface DeviceAccessArgs {
-  artifactsBucketArn: $util.Input<string>;
-  /** Extra AWS permissions. */
-  awsPermissions?: Permission[];
+  /** What the device can do in AWS, such as download from S3. */
+  awsPermissions: Permission[];
   /** Extra MQTT permissions. Resources look like "topic/alerts". */
   iotPermissions?: IotPermission[];
 }
@@ -50,25 +49,13 @@ export class DeviceAccess extends $util.ComponentResource {
       parent,
     );
 
-    const awsPermissions: Permission[] = [
-      {
-        actions: ["s3:GetObject"],
-        resources: [$interpolate`${args.artifactsBucketArn}/*`],
-      },
-      // Greengrass checks this before each download.
-      {
-        actions: ["s3:GetBucketLocation"],
-        resources: [args.artifactsBucketArn],
-      },
-      ...(args.awsPermissions ?? []),
-    ];
-
     new aws.iam.RolePolicy(
       `${name}RolePolicy`,
       {
         role: role.id,
-        policy: aws.iam.getPolicyDocumentOutput({ statements: awsPermissions })
-          .json,
+        policy: aws.iam.getPolicyDocumentOutput({
+          statements: args.awsPermissions,
+        }).json,
       },
       parent,
     );
