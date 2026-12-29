@@ -9,15 +9,15 @@ async function importGlobalInfra() {
 
 /** Per stage: every stage gets its own copy. */
 async function importServiceInfra() {
-  const { edgeDeviceGroup, deviceIotPolicy, deviceRoleAlias } = await import(
+  const { edgeDeviceGroup, deviceAccess } = await import(
     "./infrastructure/services"
   );
 
   // The enrolment script needs these.
   return {
     edgeDeviceGroup: edgeDeviceGroup.name,
-    deviceIotPolicy: deviceIotPolicy.name,
-    deviceRoleAlias: deviceRoleAlias.alias,
+    deviceIotPolicy: deviceAccess.iotPolicy.name,
+    deviceRoleAlias: deviceAccess.roleAlias.alias,
   };
 }
 
