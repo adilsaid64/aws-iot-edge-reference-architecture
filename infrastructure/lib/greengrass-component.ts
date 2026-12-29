@@ -6,18 +6,16 @@ import { shouldRetainVersions } from "../stage";
 const NAME_PREFIX = "io.github.adilsaid64";
 
 export interface GreengrassComponentArgs {
-  /** Can't be overwritten: bump it whenever anything here or in the file changes. */
+  /** Bump on every change. Versions can't be overwritten. */
   version: string;
   description: string;
-  /** File the device downloads, as a path from the repo root. Zips are unpacked. */
+  /** File for the device to download. Zips are unpacked. */
   download?: { bucket: $util.Input<string>; file: string };
 
-  // The rest goes into the recipe as is, in Greengrass's own format.
-  /** Scripts such as install, run and shutdown. */
+  // Passed straight into the Greengrass recipe.
   lifecycle: Record<string, unknown>;
-  /** Defaults to any Linux device. */
+  /** @default `{ os: "linux" }` */
   platform?: Record<string, string>;
-  /** Default settings, including accessControl for permissions such as MQTT. */
   configuration?: Record<string, unknown>;
   dependencies?: Record<
     string,
@@ -25,10 +23,7 @@ export interface GreengrassComponentArgs {
   >;
 }
 
-/**
- * Software that runs on a device. The name, versioning, upload and retention
- * rules are fixed. Everything else is up to the app.
- */
+/** Software that runs on a device. */
 export class GreengrassComponent extends $util.ComponentResource {
   readonly componentName: string;
   readonly version: $util.Output<string>;
@@ -42,13 +37,13 @@ export class GreengrassComponent extends $util.ComponentResource {
 
     const childOpts = { parent: this, retainOnDelete: shouldRetainVersions() };
 
-    // Components are shared across the account, so the name includes the stage.
+    // Component names are shared across the account.
     this.componentName = `${NAME_PREFIX}.${$app.stage}.${name}`;
 
     const recipeArtifacts = [];
     if (args.download) {
       const { bucket, file } = args.download;
-      // The hash means a changed file never overwrites one a device may still need.
+      // Never overwrite a file a device may still need.
       const hash = createHash("sha256")
         .update(readFileSync(file))
         .digest("hex")
@@ -94,7 +89,7 @@ export class GreengrassComponent extends $util.ComponentResource {
       childOpts,
     );
 
-    // Taken from the resource, so deployments wait for it to exist.
+    // Makes deployments wait for the version to exist.
     this.version = componentVersion.componentVersion;
     this.registerOutputs({
       componentName: this.componentName,
