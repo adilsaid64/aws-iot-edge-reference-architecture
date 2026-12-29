@@ -10,7 +10,7 @@ export interface GreengrassComponentArgs {
   version: string;
   description: string;
   /** File the device downloads, as a path from the repo root. Zips are unpacked. */
-  artifact?: { bucket: $util.Input<string>; file: string };
+  download?: { bucket: $util.Input<string>; file: string };
 
   // The rest goes into the recipe as is, in Greengrass's own format.
   /** Scripts such as install, run and shutdown. */
@@ -45,17 +45,17 @@ export class GreengrassComponent extends $util.ComponentResource {
     // Components are shared across the account, so the name includes the stage.
     this.componentName = `${NAME_PREFIX}.${$app.stage}.${name}`;
 
-    const artifacts = [];
-    if (args.artifact) {
-      const { bucket, file } = args.artifact;
+    const recipeArtifacts = [];
+    if (args.download) {
+      const { bucket, file } = args.download;
       // The hash means a changed file never overwrites one a device may still need.
       const hash = createHash("sha256")
         .update(readFileSync(file))
         .digest("hex")
         .slice(0, 12);
 
-      const object = new aws.s3.BucketObjectv2(
-        `${name}Artifact`,
+      const uploadedFile = new aws.s3.BucketObjectv2(
+        `${name}File`,
         {
           bucket,
           key: `${this.componentName}/${args.version}/${hash}/${basename(file)}`,
@@ -63,8 +63,8 @@ export class GreengrassComponent extends $util.ComponentResource {
         },
         childOpts,
       );
-      artifacts.push({
-        URI: $interpolate`s3://${object.bucket}/${object.key}`,
+      recipeArtifacts.push({
+        URI: $interpolate`s3://${uploadedFile.bucket}/${uploadedFile.key}`,
         Unarchive: file.endsWith(".zip") ? "ZIP" : "NONE",
       });
     }
@@ -82,7 +82,7 @@ export class GreengrassComponent extends $util.ComponentResource {
       Manifests: [
         {
           Platform: args.platform ?? { os: "linux" },
-          Artifacts: artifacts,
+          Artifacts: recipeArtifacts,
           Lifecycle: args.lifecycle,
         },
       ],

@@ -6,7 +6,7 @@ import {
 } from "./greengrass-component";
 
 interface PythonComponentArgs
-  extends Omit<GreengrassComponentArgs, "artifact" | "lifecycle"> {
+  extends Omit<GreengrassComponentArgs, "download" | "lifecycle"> {
   bucket: $util.Input<string>;
   /** Folder with main.py, pyproject.toml and uv.lock. */
   source: string;
@@ -40,7 +40,7 @@ export class PythonComponent extends GreengrassComponent {
       name,
       {
         ...args,
-        artifact: { bucket, file: zip },
+        download: { bucket, file: zip },
         lifecycle: {
           // Offline: every package is already in the zip.
           install: [

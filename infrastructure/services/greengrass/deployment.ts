@@ -1,19 +1,19 @@
-import { shouldRetainVersions } from "../stage";
+import { shouldRetainVersions } from "../../stage";
 import { helloWorld } from "./components";
 
 // Keep in step with the version installed in the device image.
 const NUCLEUS_VERSION = "2.19.0";
 
 // One group per stage, so a preview never reaches a dev or prod device.
-export const thingGroup = new aws.iot.ThingGroup("EdgeDevices", {
+export const edgeDeviceGroup = new aws.iot.ThingGroup("EdgeDeviceGroup", {
   name: `edge-${$app.stage}`,
 });
 
-export const deployment = new awsnative.greengrassv2.Deployment(
-  "EdgeDeployment",
+export const greengrassDeployment = new awsnative.greengrassv2.Deployment(
+  "GreengrassDeployment",
   {
     deploymentName: `edge-${$app.stage}`,
-    targetArn: thingGroup.arn,
+    targetArn: edgeDeviceGroup.arn,
     // The full list: devices remove anything left out.
     components: {
       "aws.greengrass.Nucleus": { componentVersion: NUCLEUS_VERSION },

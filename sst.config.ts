@@ -9,9 +9,16 @@ async function importGlobalInfra() {
 
 /** Per stage: every stage gets its own copy. */
 async function importServiceInfra() {
-  const serviceOutputs = await import("./infrastructure/services");
+  const { edgeDeviceGroup, deviceIotPolicy, deviceRoleAlias } = await import(
+    "./infrastructure/services"
+  );
 
-  return { thingGroup: serviceOutputs.thingGroup.name };
+  // The enrolment script needs these.
+  return {
+    edgeDeviceGroup: edgeDeviceGroup.name,
+    deviceIotPolicy: deviceIotPolicy.name,
+    deviceRoleAlias: deviceRoleAlias.alias,
+  };
 }
 
 
