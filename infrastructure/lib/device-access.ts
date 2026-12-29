@@ -1,4 +1,4 @@
-/** AWS fills this in with the device's own name. Use it in IoT permissions. */
+/** Replaced by AWS with the connecting device's name. */
 export const THING_NAME = "${iot:Connection.Thing.ThingName}";
 
 type Permission = aws.types.input.iam.GetPolicyDocumentStatementArgs;
@@ -7,22 +7,17 @@ type IotPermission = Omit<Permission, "resources"> & {
 };
 
 interface DeviceAccessArgs {
-  /** Bucket with the component files. */
   artifactsBucketArn: $util.Input<string>;
-  /** Extra AWS access, such as S3 or DynamoDB. Resources are ARNs. */
+  /** Extra AWS permissions. */
   awsPermissions?: Permission[];
-  /** Extra MQTT access. Resources are the end of an IoT ARN: "topic/alerts". */
+  /** Extra MQTT permissions. Resources look like "topic/alerts". */
   iotPermissions?: IotPermission[];
 }
 
-/**
- * What a device may do, using only its certificate. No AWS keys on the device.
- * Starts with the least Greengrass needs to run. The args can only add to it.
- */
+/** The least access a Greengrass device needs, plus any extras. */
 export class DeviceAccess extends $util.ComponentResource {
-  /** Attach to each device's certificate. */
   readonly iotPolicy: aws.iot.Policy;
-  /** Lets a device swap its certificate for short-lived AWS credentials. */
+  /** Swaps a device certificate for temporary AWS credentials. */
   readonly roleAlias: aws.iot.RoleAlias;
 
   constructor(
@@ -60,7 +55,7 @@ export class DeviceAccess extends $util.ComponentResource {
         actions: ["s3:GetObject"],
         resources: [$interpolate`${args.artifactsBucketArn}/*`],
       },
-      // Greengrass looks up the bucket's region before each download.
+      // Greengrass checks this before each download.
       {
         actions: ["s3:GetBucketLocation"],
         resources: [args.artifactsBucketArn],
@@ -91,12 +86,11 @@ export class DeviceAccess extends $util.ComponentResource {
     const iotPermissions: IotPermission[] = [
       {
         actions: ["iot:Connect"],
-        // Greengrass adds #2, #3 and so on when it needs more connections.
+        // Extra connections are named #2, #3 and so on.
         resources: [`client/${THING_NAME}`, `client/${THING_NAME}#*`],
       },
       {
         actions: ["iot:Publish", "iot:Receive"],
-        // jobs delivers deployments, shadow reports their progress.
         resources: [
           `topic/${ownTopics}/jobs/*`,
           `topic/${ownTopics}/shadow/*`,
@@ -138,7 +132,7 @@ export class DeviceAccess extends $util.ComponentResource {
                 "greengrass:ListThingGroupsForCoreDevice",
                 "greengrass:ResolveComponentCandidates",
               ],
-              // As in AWS's minimal policy for Greengrass devices.
+              // Same as AWS's minimal policy.
               resources: ["*"],
             },
           ],

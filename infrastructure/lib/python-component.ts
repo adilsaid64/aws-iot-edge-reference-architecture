@@ -10,15 +10,15 @@ interface PythonComponentArgs
   bucket: $util.Input<string>;
   /** Folder with main.py, pyproject.toml and uv.lock. */
   source: string;
-  /** Python version on the devices, such as "3.9". */
+  /** Python version on the device. */
   python: string;
-  /** Device platforms, as pip names them. The zip has packages for all of them. */
+  /** Device platforms, as pip names them. */
   platforms: string[];
-  /** Adds to or replaces the default install and run scripts. */
+  /** Adds to or replaces the default install and run. */
   lifecycle?: Record<string, unknown>;
 }
 
-/** A Python app with its own packages and virtual env. main.py gets the version. */
+/** A Python app with its own packages and virtual env. */
 export class PythonComponent extends GreengrassComponent {
   constructor(
     name: string,
@@ -33,7 +33,7 @@ export class PythonComponent extends GreengrassComponent {
     ]);
 
     const app = `{artifacts:decompressedPath}/${folder}`;
-    // One per version, so a failed update can go back to the old one untouched.
+    // One per version, so rollback finds the old one intact.
     const venv = `{work:path}/venv-${args.version}`;
 
     super(
@@ -42,12 +42,12 @@ export class PythonComponent extends GreengrassComponent {
         ...args,
         download: { bucket, file: zip },
         lifecycle: {
-          // Offline: every package is already in the zip.
+          // Offline: packages are in the zip.
           install: [
             `python3 -m venv ${venv}`,
             `${venv}/bin/pip install --no-index --find-links ${app}/wheels -r ${app}/requirements.txt`,
           ].join(" && "),
-          // -u sends each line to the log straight away.
+          // -u: log without buffering.
           run: `${venv}/bin/python -u ${app}/main.py ${args.version}`,
           ...lifecycle,
         },
